@@ -1,0 +1,6 @@
+.env
+uploads/
+__pycache__/
+*.pyc
+venv/
+.DS_Storepip install Flask python-docx openpyxl PyPDF2 Pillow requests python-dotenv

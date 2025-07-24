@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rekabet İhlali Analiz Uygulaması</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>Rekabet İhlali Analiz Uygulaması</h1>
+
+        <div class="upload-area" id="uploadArea">
+            <p>WORD, EXCEL, PDF, PNG, JPG dosyalarını buraya sürükleyin veya tıklayarak seçin</p>
+            <input type="file" id="fileInput" multiple accept=".doc, .docx, .xls, .xlsx, .pdf, .png, .jpg, .jpeg" style="display: none;">
+        </div>
+
+        <div class="file-list-container">
+            <ul id="fileList">
+                </ul>
+            <button id="clearFilesBtn" class="clear-button" style="display: none;">Tümünü Temizle</button>
+        </div>
+
+        <button id="analyzeButton" disabled>Analizi Başlat</button>
+
+        <div class="loading-spinner" id="loadingSpinner">
+            <div class="spinner"></div>
+            <p>Dosya analiz ediliyor, lütfen bekleyin...</p>
+        </div>
+
+        <div class="analysis-results" id="analysisResults">
+            <h2>Analiz Sonuçları</h2>
+            <pre id="resultContent"></pre>
+            <button id="newAnalysisBtn">Yeni Analiz Yap</button>
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileList = document.getElementById('fileList');
+        const analyzeButton = document.getElementById('analyzeButton');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const analysisResults = document.getElementById('analysisResults');
+        const resultContent = document.getElementById('resultContent');
+        const newAnalysisBtn = document.getElementById('newAnalysisBtn');
+        const clearFilesBtn = document.getElementById('clearFilesBtn');
+
+        let selectedFiles = []; 
+
+        // Dosya yükleme alanına tıklandığında fileInput'u tetikle
+        uploadArea.addEventListener('click', () => fileInput.click()); 
+        // fileInput değiştiğinde (dosya seçildiğinde) handleFiles'ı çağır
+        fileInput.addEventListener('change', handleFilesEvent); // Fonksiyon adını değiştirdim çakışmaması için
+
+        // Sürükle-bırak olayları
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault(); 
+            uploadArea.classList.add('dragover'); 
+        });
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover'); 
+        });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault(); 
+            uploadArea.classList.remove('dragover'); 
+            handleFilesEvent(e); // Sürüklenen dosyaları işle
+        });
+
+        // Dosyaları işleyen ana fonksiyon (hem tıklama hem sürükle-bırak için)
+        function handleFilesEvent(event) {
+            const files = event.dataTransfer ? event.dataTransfer.files : event.target.files;
+            
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const allowedExtensions = ['doc', 'docx', 'xls', 'xlsx', 'pdf', 'png', 'jpg', 'jpeg'];
+                const fileExtension = file.name.split('.').pop().toLowerCase();
+
+                if (allowedExtensions.includes(fileExtension)) {
+                    const isDuplicate = selectedFiles.some(
+                        (existingFile) => existingFile.name === file.name && existingFile.size === file.size
+                    );
+                    if (!isDuplicate) {
+                        selectedFiles.push(file);
+                    } else {
+                        alert(`${file.name} zaten listede mevcut.`);
+                    }
+                } else {
+                    alert(`Desteklenmeyen dosya türü: ${file.name}. Sadece DOC, DOCX, XLS, XLSX, PDF, PNG, JPG, JPEG kabul edilir.`);
+                }
+            }
+            updateFileList();
+        }
+
+        function updateFileList() {
+            fileList.innerHTML = '';
+            if (selectedFiles.length === 0) {
+                analyzeButton.disabled = true;
+                clearFilesBtn.style.display = 'none';
+                fileList.style.display = 'none'; // Dosya yoksa listeyi gizle
+                return;
+            }
+
+            fileList.style.display = 'block'; // Dosya varsa listeyi göster
+
+            selectedFiles.forEach((file, index) => {
+                const listItem = document.createElement('li');
+                listItem.textContent = file.name;
+
+                const removeButton = document.createElement('button');
+                removeButton.textContent = 'X';
+                removeButton.classList.add('remove-file-btn');
+                removeButton.addEventListener('click', (e) => {
+                    e.stopPropagation(); 
+                    removeFile(index);
+                });
+                listItem.appendChild(removeButton);
+                fileList.appendChild(listItem);
+            });
+
+            analyzeButton.disabled = selectedFiles.length === 0;
+            clearFilesBtn.style.display = 'block';
+        }
+
+        function removeFile(index) {
+            selectedFiles.splice(index, 1);
+            fileInput.value = ''; // input'u sıfırla ki aynı dosya tekrar seçilebilsin
+            updateFileList();
+        }
+
+        clearFilesBtn.addEventListener('click', () => {
+            selectedFiles = [];
+            fileInput.value = ''; 
+            updateFileList();
+        });
+
+        analyzeButton.addEventListener('click', async () => {
+            if (selectedFiles.length === 0) {
+                alert('Lütfen analiz için en az bir dosya seçin.');
+                return;
+            }
+
+            loadingSpinner.style.display = 'flex';
+            analysisResults.style.display = 'none';
+
+            const formData = new FormData();
+            selectedFiles.forEach(file => {
+                formData.append('file', file);
+            });
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData,
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    resultContent.textContent = result.analysis_result;
+                    resultContent.style.color = '#333';
+                } else {
+                    resultContent.textContent = `Hata: ${result.error || 'Bilinmeyen bir hata oluştu.'}`;
+                    resultContent.style.color = 'red';
+                }
+            } catch (error) {
+                console.error('Fetch error:', error);
+                resultContent.textContent = `Sunucuya bağlanırken hata oluştu: ${error.message}`;
+                resultContent.style.color = 'red';
+            } finally {
+                loadingSpinner.style.display = 'none';
+                analysisResults.style.display = 'block';
+                selectedFiles = [];
+                fileInput.value = '';
+                updateFileList();
+            }
+        });
+
+        newAnalysisBtn.addEventListener('click', () => {
+            analysisResults.style.display = 'none';
+            resultContent.textContent = '';
+            selectedFiles = [];
+            fileInput.value = '';
+            updateFileList();
+        });
+
+        updateFileList();
+
+    </script>
+</body>
+</html>
