@@ -1,0 +1,55 @@
+2025-08-11 14:39:07,165 - INFO - Eski oturum klasörü silindi: sessions\4b5036c9-01eb-410e-9cb5-7b0626f7cad7
+2025-08-11 14:39:07,166 - INFO - Eski oturum klasörü silindi: sessions\6d1f4cc4-1af3-4cb8-bad7-09c0e64fcb2a
+2025-08-11 14:39:07,166 - INFO - Eski oturum klasörü silindi: sessions\fba67d81-1e9c-4bde-9a90-16af8f1a3d56
+2025-08-11 14:39:07,175 - INFO - Tesseract baþarýyla bulundu: C:\Program Files\Tesseract-OCR\tesseract.exe
+2025-08-11 14:39:07,191 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2025-08-11 14:39:07,191 - INFO - [33mPress CTRL+C to quit[0m
+2025-08-11 14:39:07,192 - INFO -  * Restarting with stat
+2025-08-11 14:39:08,039 - INFO - Tesseract baþarýyla bulundu: C:\Program Files\Tesseract-OCR\tesseract.exe
+2025-08-11 14:39:08,048 - WARNING -  * Debugger is active!
+2025-08-11 14:39:08,050 - INFO -  * Debugger PIN: 819-967-210
+2025-08-11 14:39:15,765 - INFO - Tesseract baþarýyla bulundu: C:\Program Files\Tesseract-OCR\tesseract.exe
+2025-08-11 14:39:15,770 - INFO - 127.0.0.1 - - [11/Aug/2025 14:39:15] "GET / HTTP/1.1" 200 -
+2025-08-11 14:39:19,945 - ERROR - PPTX okuma hatasý 'sessions\079d6886-a757-4167-b711-b74d0ce85989\Sunu_1.pptx': 'SlidePlaceholder' object has no attribute 'has_flag'
+2025-08-11 14:39:19,945 - WARNING - Dosyadan metin çýkarýlamadý veya boþ: Sunu (1).pptx.
+2025-08-11 14:39:19,946 - INFO - 127.0.0.1 - - [11/Aug/2025 14:39:19] "[35m[1mPOST /upload HTTP/1.1[0m" 500 -
+2025-08-11 14:40:24,555 - INFO -  * Detected change in 'C:\\Users\\KATANA\\Desktop\\rekabet_ihlali_analizi\\app.py', reloading
+2025-08-11 14:40:24,694 - INFO -  * Restarting with stat
+2025-08-11 14:40:25,546 - INFO - Tesseract baþarýyla bulundu: C:\Program Files\Tesseract-OCR\tesseract.exe
+2025-08-11 14:40:25,555 - WARNING -  * Debugger is active!
+2025-08-11 14:40:25,557 - INFO -  * Debugger PIN: 819-967-210
+2025-08-11 14:40:33,566 - INFO - Tesseract baþarýyla bulundu: C:\Program Files\Tesseract-OCR\tesseract.exe
+2025-08-11 14:40:33,584 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2025-08-11 14:40:33,584 - INFO - [33mPress CTRL+C to quit[0m
+2025-08-11 14:40:33,585 - INFO -  * Restarting with stat
+2025-08-11 14:40:34,406 - INFO - Tesseract baþarýyla bulundu: C:\Program Files\Tesseract-OCR\tesseract.exe
+2025-08-11 14:40:34,415 - WARNING -  * Debugger is active!
+2025-08-11 14:40:34,417 - INFO -  * Debugger PIN: 819-967-210
+2025-08-11 14:40:42,218 - INFO - Tesseract baþarýyla bulundu: C:\Program Files\Tesseract-OCR\tesseract.exe
+2025-08-11 14:40:42,226 - INFO - 127.0.0.1 - - [11/Aug/2025 14:40:42] "GET / HTTP/1.1" 200 -
+2025-08-11 14:40:45,987 - ERROR - PPTX okuma hatasý 'sessions\90b34a24-35a4-443e-bd7c-a63e21b2b9db\Sunu_1.pptx': 'SlidePlaceholder' object has no attribute 'has_flag'
+2025-08-11 14:40:45,987 - WARNING - Dosyadan metin çýkarýlamadý veya boþ: Sunu (1).pptx.
+2025-08-11 14:40:45,988 - INFO - 127.0.0.1 - - [11/Aug/2025 14:40:45] "[35m[1mPOST /upload HTTP/1.1[0m" 500 -
+2025-08-11 14:42:21,152 - INFO - 127.0.0.1 - - [11/Aug/2025 14:42:21] "POST /upload HTTP/1.1" 200 -
+2025-08-11 14:43:07,495 - INFO -  * Detected change in 'C:\\Users\\KATANA\\Desktop\\rekabet_ihlali_analizi\\app.py', reloading
+2025-08-11 14:43:07,639 - INFO -  * Restarting with stat
+2025-08-11 14:43:08,539 - INFO - Tesseract baþarýyla bulundu: C:\Program Files\Tesseract-OCR\tesseract.exe
+2025-08-11 14:43:08,548 - WARNING -  * Debugger is active!
+2025-08-11 14:43:08,550 - INFO -  * Debugger PIN: 819-967-210
+2025-08-11 14:43:17,071 - INFO - Tesseract baþarýyla bulundu: C:\Program Files\Tesseract-OCR\tesseract.exe
+2025-08-11 14:43:17,087 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2025-08-11 14:43:17,087 - INFO - [33mPress CTRL+C to quit[0m
+2025-08-11 14:43:17,088 - INFO -  * Restarting with stat
+2025-08-11 14:43:17,927 - INFO - Tesseract baþarýyla bulundu: C:\Program Files\Tesseract-OCR\tesseract.exe
+2025-08-11 14:43:17,935 - WARNING -  * Debugger is active!
+2025-08-11 14:43:17,937 - INFO -  * Debugger PIN: 819-967-210
+2025-08-11 14:43:22,165 - INFO - Tesseract baþarýyla bulundu: C:\Program Files\Tesseract-OCR\tesseract.exe
+2025-08-11 14:43:22,171 - INFO - 127.0.0.1 - - [11/Aug/2025 14:43:22] "GET / HTTP/1.1" 200 -
+2025-08-11 14:43:27,710 - ERROR - PPTX okuma hatasý 'sessions\b63efa96-067b-4b98-b29d-4b5c38bfc0b9\Sunu_1.pptx': 'SlidePlaceholder' object has no attribute 'has_flag'
+2025-08-11 14:43:27,711 - WARNING - Dosyadan metin çýkarýlamadý veya boþ: Sunu (1).pptx.
+2025-08-11 14:43:27,712 - INFO - 127.0.0.1 - - [11/Aug/2025 14:43:27] "[35m[1mPOST /upload HTTP/1.1[0m" 500 -
+2025-08-11 14:45:24,878 - INFO -  * Detected change in 'C:\\Users\\KATANA\\Desktop\\rekabet_ihlali_analizi\\app.py', reloading
+2025-08-11 14:45:24,991 - INFO -  * Restarting with stat
