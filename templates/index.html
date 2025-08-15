@@ -145,6 +145,21 @@
             border-bottom: none;
         }
 
+        #fileList li.processing {
+            background-color: #fff3cd;
+            border-left: 3px solid #ffc107;
+        }
+
+        #fileList li.completed {
+            background-color: #d1edff;
+            border-left: 3px solid #28a745;
+        }
+
+        #fileList li.error {
+            background-color: #f8d7da;
+            border-left: 3px solid #dc3545;
+        }
+
         .remove-file-btn {
             background-color: #dc3545;
             color: white;
@@ -228,6 +243,34 @@
         .loading-spinner p {
             font-size: 1em;
             color: #555;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            margin: 20px 0;
+            background-color: #f0f0f0;
+            border-radius: 10px;
+            overflow: hidden;
+            display: none;
+        }
+
+        .progress-bar {
+            height: 20px;
+            background: linear-gradient(90deg, #007bff, #0056b3);
+            width: 0%;
+            transition: width 0.3s ease;
+            position: relative;
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 0.8em;
+            font-weight: bold;
+            text-shadow: 1px 1px 1px rgba(0,0,0,0.3);
         }
 
         /* Analiz Sonuçları */
@@ -486,6 +529,10 @@
         .file-item-status.error {
             color: red;
         }
+        .file-item-status.processing {
+            color: #ffc107;
+            font-weight: bold;
+        }
         .file-list-empty-message {
             font-style: italic;
             color: #888;
@@ -499,8 +546,8 @@
         
         /* Bağımlılık uyarıları için stil */
         .dependency-warning {
-            background-color: #fff3cd; /* Açık sarı */
-            color: #856404; /* Koyu sarı */
+            background-color: #fff3cd;
+            color: #856404;
             border: 1px solid #ffeeba;
             padding: 10px 15px;
             margin-bottom: 15px;
@@ -527,7 +574,7 @@
             background-color: white;
             box-shadow: 0 4px 12px rgba(0,0,0,0.15);
             border: 1px solid #ddd;
-            margin: 0 auto 25px auto; /* Sayfalar arasında boşluk */
+            margin: 0 auto 25px auto;
             max-width: 820px;
             min-height: 95%;
             padding: 70px;
@@ -642,8 +689,7 @@
             <div class="panel-content">
                 <h1>Rekabet İhlali Analiz Uygulaması</h1>
 
-                <div id="dependencyWarningsContainer">
-                    </div>
+                <div id="dependencyWarningsContainer"></div>
 
                 <div class="upload-area" id="uploadArea">
                     <p>Dosyaları buraya sürükleyin veya tıklayın</p>
@@ -662,9 +708,15 @@
                 <button id="analyzeButton" disabled>Dosyaları Analiz Et</button>
                 <button id="clearFilesButton" class="clear-button" disabled>Tümünü Temizle</button>
 
+                <div class="progress-container" id="progressContainer">
+                    <div class="progress-bar" id="progressBar">
+                        <div class="progress-text" id="progressText">0%</div>
+                    </div>
+                </div>
+
                 <div class="loading-spinner" id="loadingSpinner">
                     <div class="spinner"></div>
-                    <p>Analiz ediliyor, lütfen bekleyin...</p>
+                    <p id="loadingText">Analiz ediliyor, lütfen bekleyin...</p>
                 </div>
 
                 <div class="analysis-results" id="analysisResults">
@@ -700,6 +752,7 @@
 let uploadedFiles = [];
 let allFilesData = [];
 let currentSessionId = null;
+let isAnalyzing = false;
 
 // DOM Elementleri
 const fileInput = document.getElementById('fileInput');
@@ -709,6 +762,10 @@ const fileList = document.getElementById('fileList');
 const analyzeButton = document.getElementById('analyzeButton');
 const clearFilesButton = document.getElementById('clearFilesButton');
 const loadingSpinner = document.getElementById('loadingSpinner');
+const loadingText = document.getElementById('loadingText');
+const progressContainer = document.getElementById('progressContainer');
+const progressBar = document.getElementById('progressBar');
+const progressText = document.getElementById('progressText');
 const analysisResults = document.getElementById('analysisResults');
 const resultContent = document.getElementById('resultContent');
 const uploadError = document.getElementById('uploadError');
@@ -723,21 +780,6 @@ const viewerHighlightInfoSpan = document.getElementById('viewerHighlightInfo');
 const splitter = document.getElementById('splitter');
 const leftPanel = document.querySelector('.left-panel');
 const rightPanel = document.querySelector('.right-panel');
-
-// Flask ile iletişim için bir "API" objesi. Bu objeyi kendi sunucu uç noktalarınıza göre düzenleyebilirsiniz.
-const api = {
-    getDependencyWarnings: async () => {
-        // Artık uyarıları döndürmüyor, boş bir array döndürüyor.
-        return [];
-    },
-    uploadFiles: async (formData) => {
-        const response = await fetch('/upload', {
-            method: 'POST',
-            body: formData
-        });
-        return await response.json();
-    }
-};
 
 // --- Yardımcı Fonksiyonlar ---
 
@@ -766,8 +808,8 @@ function updateFileListAndButtons() {
             li.appendChild(removeBtn);
             fileList.appendChild(li);
         });
-        analyzeButton.disabled = false;
-        clearFilesButton.disabled = false;
+        analyzeButton.disabled = isAnalyzing;
+        clearFilesButton.disabled = isAnalyzing;
     } else {
         emptyFileListMessage.style.display = 'block';
         fileListContainer.style.display = 'block';
@@ -781,6 +823,7 @@ function updateFileListAndButtons() {
  * @param {number} index - Kaldırılacak dosyanın indeksi.
  */
 function removeFile(index) {
+    if (isAnalyzing) return; // Analiz sırasında dosya kaldırmayı engelle
     uploadedFiles.splice(index, 1);
     updateFileListAndButtons();
     resetUI();
@@ -790,12 +833,13 @@ function removeFile(index) {
  * Tüm dosyaları temizler ve UI'ı başlangıç durumuna döndürür.
  */
 function clearAllFiles() {
+    if (isAnalyzing) return; // Analiz sırasında temizlemeyi engelle
     uploadedFiles = [];
     allFilesData = [];
     updateFileListAndButtons();
     resetUI();
     currentSessionId = null;
-    loadDependencyWarnings(); // Mesajı tekrar eklememek için fonksiyonu değiştirdik
+    loadDependencyWarnings();
 }
 
 /**
@@ -803,11 +847,16 @@ function clearAllFiles() {
  */
 function resetUI() {
     loadingSpinner.style.display = 'none';
+    progressContainer.style.display = 'none';
     analysisResults.style.display = 'none';
     resultContent.innerHTML = '';
     uploadError.style.display = 'none';
     uploadError.textContent = '';
     newAnalysisBtn.style.display = 'none';
+
+    // Progress bar'ı sıfırla
+    progressBar.style.width = '0%';
+    progressText.textContent = '0%';
 
     // Belge görüntüleyiciyi sıfırla
     documentContentDiv.innerHTML = '<p class="no-document-message">Görüntülenecek bir belge seçin.</p>';
@@ -818,6 +867,220 @@ function resetUI() {
     // Tüm ihlal öğelerinin 'active' sınıfını kaldır
     const violationItems = document.querySelectorAll('.violation-item');
     violationItems.forEach(item => item.classList.remove('active'));
+}
+
+/**
+ * Progress bar'ı günceller.
+ * @param {number} current - Mevcut dosya indeksi
+ * @param {number} total - Toplam dosya sayısı
+ */
+function updateProgress(current, total) {
+    const percentage = Math.round((current / total) * 100);
+    progressBar.style.width = `${percentage}%`;
+    progressText.textContent = `${percentage}%`;
+}
+
+/**
+ * Dosya durumunu günceller.
+ * @param {number} index - Dosya indeksi
+ * @param {string} status - Durum ('processing', 'completed', 'error')
+ * @param {string} message - Durum mesajı
+ */
+function updateFileStatus(index, status, message) {
+    const fileItem = document.getElementById(`file-item-${index}`);
+    if (!fileItem) return;
+
+    const statusSpan = fileItem.querySelector('.file-item-status');
+    if (statusSpan) {
+        statusSpan.textContent = message;
+        statusSpan.className = `file-item-status ${status}`;
+    }
+
+    // Li elementinin görsel durumunu güncelle
+    fileItem.classList.remove('processing', 'completed', 'error');
+    fileItem.classList.add(status);
+}
+
+/**
+ * Tek bir dosyayı analiz eder.
+ * @param {File} file - Analiz edilecek dosya
+ * @param {number} index - Dosya indeksi
+ * @returns {Promise<Object>} Analiz sonucu
+ */
+async function analyzeSingleFile(file, index) {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    updateFileStatus(index, 'processing', 'İşleniyor...');
+    
+    try {
+        const response = await fetch('/upload', {
+            method: 'POST',
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+            updateFileStatus(index, 'completed', 'Tamamlandı');
+            return {
+                success: true,
+                data: data,
+                filename: file.name
+            };
+        } else {
+            updateFileStatus(index, 'error', `Hata: ${data.error || 'Bilinmeyen hata'}`);
+            return {
+                success: false,
+                error: data.error || 'Bilinmeyen hata',
+                filename: file.name
+            };
+        }
+    } catch (error) {
+        updateFileStatus(index, 'error', `Ağ Hatası: ${error.message}`);
+        return {
+            success: false,
+            error: `Ağ hatası: ${error.message}`,
+            filename: file.name
+        };
+    }
+}
+
+/**
+ * Tüm dosyaları sıralı olarak analiz eder.
+ */
+async function analyzeAllFiles() {
+    if (uploadedFiles.length === 0) {
+        uploadError.textContent = 'Lütfen analiz etmek için dosya yükleyin.';
+        uploadError.style.display = 'block';
+        return;
+    }
+
+    isAnalyzing = true;
+    resetUI();
+    loadingSpinner.style.display = 'flex';
+    progressContainer.style.display = 'block';
+    uploadError.style.display = 'none';
+
+    // Butonları devre dışı bırak
+    analyzeButton.disabled = true;
+    clearFilesButton.disabled = true;
+
+    let allResults = [];
+    let allViolations = [];
+    let successfulAnalyses = 0;
+    let failedAnalyses = 0;
+
+    // Dosyaları sırayla analiz et
+    for (let i = 0; i < uploadedFiles.length; i++) {
+        const file = uploadedFiles[i];
+        loadingText.textContent = `${file.name} analiz ediliyor... (${i + 1}/${uploadedFiles.length})`;
+        
+        const result = await analyzeSingleFile(file, i);
+        allResults.push(result);
+
+        if (result.success) {
+            successfulAnalyses++;
+            // Dosya verilerini topla
+            if (result.data.files_data_for_viewer) {
+                allFilesData.push(...result.data.files_data_for_viewer);
+            }
+            
+            // İhlalleri topla
+            if (result.data.analysis_result_parsed && 
+                result.data.analysis_result_parsed.violations_found && 
+                result.data.analysis_result_parsed.violations) {
+                allViolations.push(...result.data.analysis_result_parsed.violations);
+            }
+        } else {
+            failedAnalyses++;
+        }
+
+        // Progress bar'ı güncelle
+        updateProgress(i + 1, uploadedFiles.length);
+
+        // Kısa bir bekleme süresi (isteğe bağlı, sunucu yükünü azaltmak için)
+        await new Promise(resolve => setTimeout(resolve, 100));
+    }
+
+    // Analiz tamamlandı
+    isAnalyzing = false;
+    loadingSpinner.style.display = 'none';
+    progressContainer.style.display = 'none';
+    analysisResults.style.display = 'block';
+    newAnalysisBtn.style.display = 'block';
+
+    // Butonları yeniden etkinleştir
+    updateFileListAndButtons();
+
+    // Sonuçları göster
+    displayAnalysisResults(allViolations, successfulAnalyses, failedAnalyses);
+
+    // İlk başarılı dosyayı belge görüntüleyicisinde göster
+    if (allFilesData.length > 0) {
+        displayDocumentContent(allFilesData[0]);
+    } else {
+        documentContentDiv.innerHTML = '<p class="no-document-message">Görüntülenecek analiz edilmiş dosya yok.</p>';
+    }
+}
+
+/**
+ * Analiz sonuçlarını görüntüler.
+ * @param {Array} violations - Tüm ihlaller listesi
+ * @param {number} successCount - Başarılı analiz sayısı
+ * @param {number} failCount - Başarısız analiz sayısı
+ */
+function displayAnalysisResults(violations, successCount, failCount) {
+    resultContent.innerHTML = '';
+
+    // Özet bilgi
+    const summaryDiv = document.createElement('div');
+    summaryDiv.style.cssText = 'background: #e9ecef; padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: center;';
+    summaryDiv.innerHTML = `
+        <h4 style="margin: 0 0 10px 0; color: #495057;">Analiz Özeti</h4>
+        <p style="margin: 0;"><strong>Toplam Dosya:</strong> ${uploadedFiles.length} | 
+        <strong style="color: #28a745;">Başarılı:</strong> ${successCount} | 
+        <strong style="color: #dc3545;">Başarısız:</strong> ${failCount}</p>
+    `;
+    resultContent.appendChild(summaryDiv);
+
+    if (violations.length > 0) {
+        violations.forEach((violation, violationIndex) => {
+            const li = document.createElement('li');
+            li.className = 'violation-item';
+            const violationId = `violation-${violationIndex}`;
+            li.id = violationId;
+
+            const isFileAvailable = allFilesData.some(f => f.filename === violation.file);
+            if (!isFileAvailable) {
+                li.classList.add('violation-item-disabled');
+            }
+
+            li.innerHTML = `
+                <div class="violation-content">
+                    <span class="violation-type"><strong>Tip:</strong> ${escapeHtml(violation.type || 'Bilinmiyor')}</span>
+                    <p class="violation-excerpt">${escapeHtml(violation.excerpt || 'Metin pasajı belirtilmemiş.')}</p>
+                    <span class="violation-location"><strong>Konum:</strong> ${escapeHtml(violation.file || 'Bilinmiyor')} - ${escapeHtml(violation.page_or_section || 'Konum belirtilmemiş.')}</span>
+                    ${!isFileAvailable ? '<div class="text-danger" style="font-size: 0.8em; margin-top: 5px;">⚠️ Bu dosya görüntülenemez (analiz başarısız)</div>' : ''}
+                </div>
+            `;
+            
+            if (isFileAvailable) {
+                li.addEventListener('click', () => highlightViolationInViewer(violation, li));
+            }
+            resultContent.appendChild(li);
+        });
+    } else if (successCount > 0) {
+        const noViolationsLi = document.createElement('li');
+        noViolationsLi.className = 'no-violations';
+        noViolationsLi.textContent = 'Analiz edilen dosyalarda rekabet ihlali tespit edilmedi.';
+        resultContent.appendChild(noViolationsLi);
+    } else {
+        const errorLi = document.createElement('li');
+        errorLi.className = 'error-message';
+        errorLi.textContent = 'Hiçbir dosya başarıyla analiz edilemedi. Lütfen dosyalarınızı kontrol edin.';
+        resultContent.appendChild(errorLi);
+    }
 }
 
 /**
@@ -1035,8 +1298,14 @@ function escapeHtml(text) {
  * @returns {string} Güvenli string.
  */
 function escapeRegExp(string) {
-    return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
+
+/**
+ * Tek bir dosyayı analiz eder.
+ * @param {File} file - Analiz edilecek dosya
+ * @param {any} someOtherParameter - Açıklama
+ */
 
 /**
  * Başlangıçta bağımlılık uyarılarını yükler. Bu fonksiyon artık herhangi bir şey yapmıyor.
@@ -1046,137 +1315,42 @@ async function loadDependencyWarnings() {
     dependencyWarningsContainer.innerHTML = '';
 }
 
-
 // --- Olay Dinleyicileri ---
 
 // Dosya seçme ve sürükle bırak olayları
-uploadArea.addEventListener('click', () => fileInput.click());
+uploadArea.addEventListener('click', () => {
+    if (!isAnalyzing) fileInput.click();
+});
+
 fileInput.addEventListener('change', (event) => {
-    uploadedFiles = [...uploadedFiles, ...Array.from(event.target.files)];
-    updateFileListAndButtons();
+    if (!isAnalyzing) {
+        uploadedFiles = [...uploadedFiles, ...Array.from(event.target.files)];
+        updateFileListAndButtons();
+    }
 });
 
 uploadArea.addEventListener('dragover', (event) => {
-    event.preventDefault();
-    uploadArea.classList.add('dragover');
+    if (!isAnalyzing) {
+        event.preventDefault();
+        uploadArea.classList.add('dragover');
+    }
 });
+
 uploadArea.addEventListener('dragleave', () => {
     uploadArea.classList.remove('dragover');
 });
+
 uploadArea.addEventListener('drop', (event) => {
-    event.preventDefault();
-    uploadArea.classList.remove('dragover');
-    uploadedFiles = [...uploadedFiles, ...Array.from(event.dataTransfer.files)];
-    updateFileListAndButtons();
+    if (!isAnalyzing) {
+        event.preventDefault();
+        uploadArea.classList.remove('dragover');
+        uploadedFiles = [...uploadedFiles, ...Array.from(event.dataTransfer.files)];
+        updateFileListAndButtons();
+    }
 });
 
 // Analiz ve Temizle butonları
-analyzeButton.addEventListener('click', async () => {
-    if (uploadedFiles.length === 0) {
-        uploadError.textContent = 'Lütfen analiz etmek için dosya yükleyin.';
-        uploadError.style.display = 'block';
-        return;
-    }
-
-    resetUI();
-    loadingSpinner.style.display = 'flex';
-    uploadError.style.display = 'none';
-
-    const formData = new FormData();
-    uploadedFiles.forEach((file, index) => {
-        formData.append('file', file);
-        const statusSpan = document.querySelector(`#file-item-${index} .file-item-status`);
-        if (statusSpan) statusSpan.textContent = 'Yükleniyor...';
-    });
-
-    try {
-        const response = await fetch('/upload', {
-            method: 'POST',
-            body: formData
-        });
-
-        const data = await response.json();
-
-        loadingSpinner.style.display = 'none';
-
-        if (response.ok) {
-            analysisResults.style.display = 'block';
-            newAnalysisBtn.style.display = 'block';
-            currentSessionId = data.session_id;
-            allFilesData = data.files_data_for_viewer;
-
-            uploadedFiles.forEach((file, index) => {
-                const statusSpan = document.querySelector(`#file-item-${index} .file-item-status`);
-                if (statusSpan) {
-                    statusSpan.textContent = 'Yüklendi ve İşlendi';
-                    statusSpan.classList.add('uploaded');
-                }
-            });
-
-            if (data.analysis_result_parsed && data.analysis_result_parsed.violations_found) {
-                resultContent.innerHTML = '';
-                data.analysis_result_parsed.violations.forEach(violation => {
-                    const li = document.createElement('li');
-                    li.className = 'violation-item';
-                    const violationId = `${violation.file}-${violation.page_or_section}-${violation.excerpt}`.replace(/[\s\W]+/g, '_').toLowerCase();
-                    li.id = violationId;
-
-                    const isFileAvailable = allFilesData.some(f => f.filename === violation.file);
-                    if (!isFileAvailable) {
-                        li.classList.add('violation-item-disabled');
-                    }
-
-                    li.innerHTML = `
-                        <div class="violation-content">
-                            <span class="violation-type"><strong>Tip:</strong> ${escapeHtml(violation.type || 'Bilinmiyor')}</span>
-                            <p class="violation-excerpt">${escapeHtml(violation.excerpt || 'Metin pasajı belirtilmemiş.')}</p>
-                            <span class="violation-location"><strong>Konum:</strong> ${escapeHtml(violation.file || 'Bilinmiyor')} - ${escapeHtml(violation.page_or_section || 'Konum belirtilmemiş.')}</span>
-                        </div>
-                    `;
-                    if (isFileAvailable) {
-                        li.addEventListener('click', () => highlightViolationInViewer(violation, li));
-                    }
-                    resultContent.appendChild(li);
-                });
-            } else {
-                resultContent.innerHTML = `<li class="no-violations">${escapeHtml(data.analysis_result_parsed.message || data.error || 'Analiz tamamlandı ancak ihlal bulunamadı.')}</li>`;
-            }
-
-            if (allFilesData.length > 0) {
-                displayDocumentContent(allFilesData[0]);
-            } else {
-                documentContentDiv.innerHTML = '<p class="no-document-message">Analiz edilecek dosya içeriği yok.</p>';
-            }
-
-        } else {
-            uploadError.textContent = data.error || 'Analiz sırasında bir hata oluştu.';
-            uploadError.style.display = 'block';
-            documentContentDiv.innerHTML = `<p class="no-document-message error-message">Analiz sırasında hata oluştu: ${escapeHtml(data.error || 'Bilinmeyen Hata')}. Lütfen sunucu loglarını kontrol edin.</p>`;
-            uploadedFiles.forEach((file, index) => {
-                const statusSpan = document.querySelector(`#file-item-${index} .file-item-status`);
-                if (statusSpan) {
-                    statusSpan.textContent = 'Hata';
-                    statusSpan.classList.add('error');
-                }
-            });
-        }
-
-    } catch (error) {
-        loadingSpinner.style.display = 'none';
-        uploadError.textContent = `Sunucuya bağlanılamadı veya bir hata oluştu: ${error.message}`;
-        uploadError.style.display = 'block';
-        console.error('Fetch error:', error);
-        documentContentDiv.innerHTML = '<p class="no-document-message error-message">Sunucuya bağlanılamadı veya ağ hatası oluştu.</p>';
-        uploadedFiles.forEach((file, index) => {
-            const statusSpan = document.querySelector(`#file-item-${index} .file-item-status`);
-            if (statusSpan) {
-                statusSpan.textContent = 'Ağ Hatası';
-                statusSpan.classList.add('error');
-            }
-        });
-    }
-});
-
+analyzeButton.addEventListener('click', analyzeAllFiles);
 clearFilesButton.addEventListener('click', clearAllFiles);
 newAnalysisBtn.addEventListener('click', () => {
     clearAllFiles();
